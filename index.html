@@ -1,0 +1,1182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACK MARKET V3</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:#10131d;color:white;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;padding:15px}
+button{border:0;border-radius:11px;padding:12px;background:#293449;color:white;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.97)}
+.calculator{width:100%;max-width:390px;background:#1b2030;padding:20px;border-radius:22px;box-shadow:0 15px 40px #0006}
+.top,.history-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h2{font-size:20px}
+.info{font-size:12px;color:#9da8bd;margin-bottom:12px}
+.display{background:#101522;border-radius:15px;padding:18px 12px;text-align:right;margin-bottom:16px;min-height:100px;overflow:hidden}
+#expression{min-height:23px;color:#9da8bd;font-size:16px;overflow-wrap:anywhere}
+#result{font-size:32px;font-weight:bold;margin-top:8px;overflow-wrap:anywhere}
+.display-tools{margin-top:10px}
+.small-btn{font-size:12px;padding:9px;background:#394a70}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.keys button{height:55px;font-size:19px}
+.zero{grid-column:span 2}
+.operator{background:#394a70}
+.equal{background:#16a878;grid-column:span 4}
+.clear{background:#bd4d59}
+.bottom{margin-top:20px;color:#9da8bd;font-size:13px}
+#history{margin-top:10px;max-height:140px;overflow:auto;display:flex;flex-direction:column;gap:7px}
+.history-row{display:flex;gap:6px}
+.history-item{flex:1;text-align:right;font-size:12px;overflow-wrap:anywhere}
+.delete-item{background:#bd4d59}
+#clearHistory{background:#bd4d59;font-size:11px}
+body.light{background:#e8edf5;color:#172033}
+body.light .calculator{background:white}
+body.light .display{background:#edf1f8}
+body.light button{background:#e1e7f1;color:#172033}
+body.light .equal{background:#16a878;color:white}
+body.light .clear,body.light .delete-item,body.light #clearHistory{background:#bd4d59;color:white}
+
+/* MARKET */
+
+.market-screen,.detail-screen{
+display:none;width:100%;max-width:900px;
+background:#080d0c;border:1px solid #174b37;
+border-radius:18px;padding:18px;color:#d8ffe9;
+box-shadow:0 0 30px #00ff7720;font-family:Arial,sans-serif
+}
+body.market-mode,body.detail-mode{
+background:#030807;align-items:flex-start;padding:12px
+}
+body.market-mode .calculator,
+body.detail-mode .calculator,
+body.detail-mode .market-screen{display:none}
+body.market-mode .market-screen,
+body.detail-mode .detail-screen{display:block}
+
+.market-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #174b37;padding-bottom:15px}
+.market-logo{font-size:23px;font-weight:900;letter-spacing:2px;color:#00ff88;text-shadow:0 0 12px #00ff8870}
+.market-subtitle{font-size:10px;color:#6b9b81;letter-spacing:2px;margin-top:6px}
+.market-back,.refresh-btn,.range-btn{background:#123a2a;color:#00ff88;border:1px solid #176a46;box-shadow:none;font-size:11px}
+.terminal-info{margin:15px 0;padding:12px;border:1px solid #174b37;border-radius:10px;background:#0b1711;font-size:11px;color:#80b99a;line-height:2;overflow-wrap:anywhere}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffb52e;margin-right:6px}
+.market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.market-card{background:linear-gradient(145deg,#102219,#09110e);border:1px solid #16432f;border-radius:13px;padding:14px;min-width:0;cursor:pointer;transition:.15s}
+.market-card:active{border-color:#00ff88;transform:scale(.98)}
+.market-name{font-size:11px;color:#8ab69b;letter-spacing:1px;margin-bottom:13px}
+.market-symbol{font-size:10px;color:#477c5d;margin-bottom:8px}
+.market-price{font-size:20px;font-weight:bold;color:#00ff88;overflow-wrap:anywhere}
+.market-unit{font-size:10px;color:#73917e;margin-top:7px}
+.market-change{font-size:10px;color:#ffb52e;margin-top:11px}
+.market-time{font-size:9px;color:#668b74;margin-top:8px;overflow-wrap:anywhere}
+.market-warning{color:#ffbd55;font-size:11px;margin-top:14px;line-height:1.8}
+.market-footer{margin-top:18px;padding-top:13px;border-top:1px solid #174b37;font-size:10px;color:#658b73;line-height:2}
+.refresh-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.terminal-line{color:#00ff88;font-size:11px;margin-top:14px}
+
+/* DETAIL */
+
+.detail-title{font-size:23px;color:#00ff88;font-weight:bold;margin:20px 0 5px}
+.detail-symbol{font-size:11px;color:#75a58a}
+.detail-price{font-size:30px;font-weight:bold;color:#00ff88;margin:18px 0 5px;overflow-wrap:anywhere}
+.detail-change{font-size:12px;color:#80b99a;margin-bottom:18px}
+.chart-panel{background:#0b1711;border:1px solid #174b37;border-radius:13px;padding:12px;margin-top:16px}
+.chart-heading{font-size:12px;color:#8ab69b;margin-bottom:12px}
+#priceChart{display:block;width:100%;height:230px}
+.range-controls{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.range-btn{flex:1;min-width:65px}
+.range-btn.active{background:#00a968;color:#00190e;border-color:#00ff88}
+.chart-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:13px}
+.stat-box{background:#102219;border:1px solid #16432f;border-radius:10px;padding:12px}
+.stat-label{font-size:10px;color:#73917e}
+.stat-value{font-size:15px;color:#00ff88;font-weight:bold;margin-top:8px;overflow-wrap:anywhere}
+.chart-message{font-size:11px;color:#ffbd55;line-height:1.7;margin-top:12px}
+.detail-updated{font-size:10px;color:#668b74;margin-top:12px;line-height:1.8}
+
+@media(max-width:420px){
+.market-screen,.detail-screen{padding:13px}
+.market-logo{font-size:19px}
+.market-price{font-size:18px}
+.market-card{padding:11px}
+#priceChart{height:210px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- CALCULATOR -->
+
+<div class="calculator">
+
+<div class="top">
+<h2>Calculator Pro ⚡</h2>
+<button onclick="toggleTheme()">☀</button>
+</div>
+
+<div class="info" id="clock"></div>
+
+<div class="display">
+<div id="expression"></div>
+<div id="result">0</div>
+<div class="display-tools">
+<button class="small-btn" onclick="copyResult()">📋 Copy Result</button>
+</div>
+</div>
+
+<div class="keys">
+<button class="clear" onclick="clearAll()">AC</button>
+<button class="operator" onclick="backspace()">⌫</button>
+<button class="operator" onclick="percent()">%</button>
+<button class="operator" onclick="choose('/')">÷</button>
+
+<button onclick="append('7')">7</button>
+<button onclick="append('8')">8</button>
+<button onclick="append('9')">9</button>
+<button class="operator" onclick="choose('*')">×</button>
+
+<button onclick="append('4')">4</button>
+<button onclick="append('5')">5</button>
+<button onclick="append('6')">6</button>
+<button class="operator" onclick="choose('-')">−</button>
+
+<button onclick="append('1')">1</button>
+<button onclick="append('2')">2</button>
+<button onclick="append('3')">3</button>
+<button class="operator" onclick="choose('+')">+</button>
+
+<button class="operator" onclick="changeSign()">±</button>
+<button class="zero" onclick="append('0')">0</button>
+<button onclick="append('.')">.</button>
+
+<button class="operator" onclick="square()">x²</button>
+<button class="operator" onclick="squareRoot()">√</button>
+<button class="operator" onclick="append('(')">(</button>
+<button class="operator" onclick="append(')')">)</button>
+
+<button class="equal" onclick="handleEqual()">=</button>
+</div>
+
+<div class="bottom">
+<div class="history-head">
+<b>History</b>
+<span id="historyCount">0</span>
+<button id="clearHistory" onclick="clearHistory()">Clear</button>
+</div>
+<div id="history"></div>
+</div>
+</div>
+
+<!-- MARKET DASHBOARD -->
+
+<div class="market-screen">
+
+<div class="market-top">
+<div>
+<div class="market-logo">BLACK MARKET</div>
+<div class="market-subtitle">GLOBAL FINANCIAL TERMINAL</div>
+</div>
+<button class="market-back" onclick="backToCalculator()">← CALCULATOR</button>
+</div>
+
+<div class="terminal-info">
+<div id="connectionStatus"><span class="status-dot"></span> CONNECTING...</div>
+<div id="marketClock">LOCAL TIME: --</div>
+<div id="lastGenerated">DATA TIME: --</div>
+<div class="refresh-row">
+<span>AUTO CHECK: 120 SECONDS</span>
+<button class="refresh-btn" onclick="loadMarketData()">↻ REFRESH</button>
+</div>
+</div>
+
+<div class="market-grid">
+
+<div class="market-card" data-market="btc" onclick="openDetail('btc')">
+<div class="market-name">BITCOIN</div>
+<div class="market-symbol">BTC / USDT</div>
+<div class="market-price">--</div>
+<div class="market-unit">USDT</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+<div class="market-card" data-market="eth" onclick="openDetail('eth')">
+<div class="market-name">ETHEREUM</div>
+<div class="market-symbol">ETH / USDT</div>
+<div class="market-price">--</div>
+<div class="market-unit">USDT</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+<div class="market-card" data-market="usdt-usd" onclick="openDetail('usdt-usd')">
+<div class="market-name">TETHER GLOBAL</div>
+<div class="market-symbol">USDT / USD</div>
+<div class="market-price">--</div>
+<div class="market-unit">USD (DERIVED)</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+<div class="market-card" data-market="usdt" onclick="openDetail('usdt')">
+<div class="market-name">TETHER IRAN</div>
+<div class="market-symbol">USDT / IRT</div>
+<div class="market-price">--</div>
+<div class="market-unit">TOMAN</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+<div class="market-card" data-market="brent" onclick="openDetail('brent')">
+<div class="market-name">BRENT OIL</div>
+<div class="market-symbol">BRENT / USD</div>
+<div class="market-price">--</div>
+<div class="market-unit">USD / BARREL</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+<div class="market-card" data-market="xau" onclick="openDetail('xau')">
+<div class="market-name">GOLD OUNCE</div>
+<div class="market-symbol">XAU / USD</div>
+<div class="market-price">--</div>
+<div class="market-unit">USD / OUNCE</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+<div class="market-card" data-market="gold-18k" onclick="openDetail('gold-18k')">
+<div class="market-name">18K GOLD IRAN</div>
+<div class="market-symbol">GOLD / 18K</div>
+<div class="market-price">--</div>
+<div class="market-unit">TOMAN / GRAM</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+<div class="market-card" data-market="usd" onclick="openDetail('usd')">
+<div class="market-name">US DOLLAR IRAN</div>
+<div class="market-symbol">USD / IRT</div>
+<div class="market-price">--</div>
+<div class="market-unit">TOMAN</div>
+<div class="market-change">WAITING FOR API</div>
+<div class="market-time">UPDATED: --</div>
+</div>
+
+</div>
+
+<div class="market-warning" id="marketWarning">
+Waiting for market data.
+</div>
+
+<div class="market-footer">
+DATA SOURCE: NERKHARA API<br>
+Rates are informational readings, not trading quotes.<br>
+<a href="https://nerkhara.com/en/api/" target="_blank" style="color:#00ff88">API DOCUMENTATION</a>
+</div>
+
+<div class="terminal-line">&gt; SYSTEM READY_</div>
+</div>
+
+<!-- DETAIL SCREEN -->
+
+<div class="detail-screen">
+
+<div class="market-top">
+<div>
+<div class="market-logo">MARKET / DETAIL</div>
+<div class="market-subtitle">HISTORICAL PRICE ANALYSIS</div>
+</div>
+<button class="market-back" onclick="backToMarket()">← BACK TO MARKET</button>
+</div>
+
+<div class="detail-title" id="detailName">MARKET</div>
+<div class="detail-symbol" id="detailSymbol">--</div>
+<div class="detail-price" id="detailPrice">--</div>
+<div class="detail-change" id="detailChange">--</div>
+
+<div class="chart-panel">
+<div class="chart-heading">PRICE HISTORY</div>
+
+<div class="range-controls">
+<button class="range-btn active" data-days="30" onclick="changeRange(30)">30 DAYS</button>
+<button class="range-btn" data-days="90" onclick="changeRange(90)">90 DAYS</button>
+<button class="range-btn" data-days="365" onclick="changeRange(365)">365 DAYS</button>
+</div>
+
+<canvas id="priceChart"></canvas>
+
+<div class="chart-message" id="chartMessage">
+Select a market to load historical data.
+</div>
+
+<div class="chart-stats">
+<div class="stat-box">
+<div class="stat-label">HIGHEST IN RANGE</div>
+<div class="stat-value" id="statHigh">--</div>
+</div>
+<div class="stat-box">
+<div class="stat-label">LOWEST IN RANGE</div>
+<div class="stat-value" id="statLow">--</div>
+</div>
+</div>
+
+<div class="detail-updated" id="detailUpdated">SOURCE TIME: --</div>
+</div>
+
+<div class="market-footer">
+SOURCE: NERKHARA HISTORICAL API<br>
+Chart frequency: one point per day.
+</div>
+
+</div>
+
+<script>
+
+// ========================
+// SHARED SETTINGS
+// ========================
+
+const API="https://nerkhara.com/api/v1/";
+let audioContext;
+let lastEqualTap=0;
+
+function playSound(type="click"){
+try{
+if(!audioContext){
+audioContext=new(window.AudioContext||window.webkitAudioContext)();
+}
+if(audioContext.state==="suspended")audioContext.resume();
+
+const osc=audioContext.createOscillator();
+const gain=audioContext.createGain();
+
+osc.connect(gain);
+gain.connect(audioContext.destination);
+
+const now=audioContext.currentTime;
+osc.type="square";
+osc.frequency.setValueAtTime(type==="equal"?700:450,now);
+osc.frequency.exponentialRampToValueAtTime(200,now+.08);
+gain.gain.setValueAtTime(.12,now);
+gain.gain.exponentialRampToValueAtTime(.001,now+.09);
+osc.start(now);
+osc.stop(now+.09);
+}catch(e){}
+}
+
+// ========================
+// CALCULATOR
+// ========================
+
+let expression="";
+let current="0";
+let justCalculated=false;
+
+const resultBox=document.getElementById("result");
+const expressionBox=document.getElementById("expression");
+
+function updateDisplay(){
+resultBox.textContent=current;
+expressionBox.textContent=expression;
+}
+
+function handleEqual(){
+const now=Date.now();
+
+if(now-lastEqualTap<500){
+lastEqualTap=0;
+playSound("equal");
+openMarket();
+return;
+}
+
+lastEqualTap=now;
+calculate();
+}
+
+function append(value){
+playSound();
+
+if(current==="Error"){
+expression="";
+current="0";
+}
+
+if(justCalculated){
+if(/[0-9.(]/.test(value)){
+expression="";
+current="0";
+}else{
+expression=current;
+current="0";
+}
+justCalculated=false;
+}
+
+if(value==="("){
+if(current!=="0")expression+=current+"*";
+current="(";
+updateDisplay();
+return;
+}
+
+if(value===")"){
+if(current==="0")return;
+current+=")";
+updateDisplay();
+return;
+}
+
+if(/[0-9.]/.test(value)&&current.endsWith(")")){
+expression+=current+"*";
+current=value;
+updateDisplay();
+return;
+}
+
+if(value==="."){
+const part=(expression+current).split(/[+\-*/()]/).pop();
+if(part.includes("."))return;
+}
+
+if(current==="0"&&value!==".")current=value;
+else current+=value;
+
+updateDisplay();
+}
+
+function choose(operator){
+playSound();
+if(current==="Error")return;
+
+if(justCalculated){
+expression=current;
+current="0";
+justCalculated=false;
+}
+
+if(current==="0"&&expression==="")return;
+
+if(expression&&current==="0"&&/[+\-*/]$/.test(expression)){
+expression=expression.slice(0,-1)+operator;
+}else{
+expression+=current+operator;
+current="0";
+}
+updateDisplay();
+}
+
+function evaluateExpression(input){
+
+input=input.replace(/×/g,"*").replace(/÷/g,"/").replace(/\s/g,"");
+input=input.replace(/(\d|\))(?=\()/g,"$1*").replace(/\)(?=\d|\.)/g,")*");
+
+if(!input||!/^[0-9+\-*/().]+$/.test(input))throw Error("Invalid characters");
+
+const tokens=input.match(/\d*\.?\d+|[()+\-*/]/g);
+if(!tokens||tokens.join("")!==input)throw Error("Invalid expression");
+
+let position=0;
+
+function parsePrimary(){
+let sign=1;
+while(tokens[position]==="+"||tokens[position]==="-"){
+if(tokens[position]==="-")sign*=-1;
+position++;
+}
+let value;
+
+if(tokens[position]==="("){
+position++;
+value=parseSum();
+if(tokens[position]!==")")throw Error("Missing closing parenthesis");
+position++;
+}else{
+const token=tokens[position];
+if(!token||!/^\d*\.?\d+$/.test(token))throw Error("Expected number");
+position++;
+value=Number(token);
+}
+return sign*value;
+}
+
+function parseTerm(){
+let value=parsePrimary();
+while(tokens[position]==="*"||tokens[position]==="/"){
+const op=tokens[position++];
+const next=parsePrimary();
+if(op==="*")value*=next;
+else{
+if(next===0)throw Error("Division by zero");
+value/=next;
+}
+}
+return value;
+}
+
+function parseSum(){
+let value=parseTerm();
+while(tokens[position]==="+"||tokens[position]==="-"){
+const op=tokens[position++];
+const next=parseTerm();
+if(op==="+")value+=next;
+else value-=next;
+}
+return value;
+}
+
+const answer=parseSum();
+if(position!==tokens.length||!Number.isFinite(answer))throw Error("Invalid expression");
+return answer;
+}
+
+function calculate(){
+playSound("equal");
+if(!expression&&current==="0")return;
+
+const full=expression+current;
+
+try{
+const answer=evaluateExpression(full);
+current=String(Number(answer.toFixed(10)));
+expression="";
+expressionBox.textContent=full+" =";
+resultBox.textContent=current;
+saveHistory(full,current);
+justCalculated=true;
+}catch(e){
+current="Error";
+expression="";
+expressionBox.textContent=e.message;
+resultBox.textContent=current;
+}
+}
+
+function clearAll(){
+playSound();
+expression="";
+current="0";
+justCalculated=false;
+updateDisplay();
+}
+
+function backspace(){
+playSound();
+if(justCalculated||current==="Error"){
+current="0";
+justCalculated=false;
+}else{
+current=current.slice(0,-1)||"0";
+}
+updateDisplay();
+}
+
+function percent(){
+playSound();
+if(current==="Error")return;
+current=String(Number(current)/100);
+updateDisplay();
+}
+
+function changeSign(){
+playSound();
+if(current==="Error")return;
+current=String(Number(current)*-1);
+updateDisplay();
+}
+
+function square(){
+playSound();
+if(current==="Error")return;
+current=String(Number(current)**2);
+updateDisplay();
+}
+
+function squareRoot(){
+playSound();
+const n=Number(current);
+current=n<0?"Error":String(Math.sqrt(n));
+updateDisplay();
+}
+
+function toggleTheme(){
+playSound();
+document.body.classList.toggle("light");
+}
+
+async function copyResult(){
+playSound();
+if(current==="Error")return;
+try{
+await navigator.clipboard.writeText(current);
+alert("Result copied!");
+}catch(e){
+const input=document.createElement("textarea");
+input.value=current;
+document.body.appendChild(input);
+input.select();
+document.execCommand("copy");
+input.remove();
+alert("Result copied!");
+}
+}
+
+// ========================
+// HISTORY
+// ========================
+
+function getHistory(){
+try{
+const data=JSON.parse(localStorage.getItem("calcHistory")||"[]");
+return Array.isArray(data)?data:[];
+}catch(e){return [];}
+}
+
+function saveHistory(exp,res){
+const list=getHistory();
+list.unshift({expression:exp,result:res});
+localStorage.setItem("calcHistory",JSON.stringify(list.slice(0,20)));
+showHistory();
+}
+
+function showHistory(){
+const list=getHistory();
+const box=document.getElementById("history");
+box.textContent="";
+document.getElementById("historyCount").textContent=list.length;
+
+if(!list.length){
+const empty=document.createElement("div");
+empty.textContent="No calculations yet.";
+box.appendChild(empty);
+return;
+}
+
+list.forEach((item,index)=>{
+const row=document.createElement("div");
+row.className="history-row";
+
+const use=document.createElement("button");
+use.className="history-item";
+use.textContent=item.expression+" = "+item.result;
+use.onclick=()=>{
+playSound();
+current=String(item.result);
+expression="";
+expressionBox.textContent=item.expression+" =";
+resultBox.textContent=current;
+justCalculated=true;
+};
+
+const del=document.createElement("button");
+del.className="delete-item";
+del.textContent="×";
+del.onclick=()=>{
+const h=getHistory();
+h.splice(index,1);
+localStorage.setItem("calcHistory",JSON.stringify(h));
+showHistory();
+};
+
+row.append(use,del);
+box.appendChild(row);
+});
+}
+
+function clearHistory(){
+playSound();
+localStorage.removeItem("calcHistory");
+showHistory();
+}
+
+// ========================
+// LIVE MARKET
+// ========================
+
+let latestItems=[];
+let marketLoaded=false;
+let marketLoading=false;
+
+const marketNames={
+btc:["BITCOIN","BTC / USDT","USDT"],
+eth:["ETHEREUM","ETH / USDT","USDT"],
+"usdt-usd":["TETHER GLOBAL","USDT / USD","USD (DERIVED)"],
+usdt:["TETHER IRAN","USDT / IRT","TOMAN"],
+brent:["BRENT OIL","BRENT / USD","USD / BARREL"],
+xau:["GOLD OUNCE","XAU / USD","USD / OUNCE"],
+"gold-18k":["18K GOLD IRAN","GOLD / 18K","TOMAN / GRAM"],
+usd:["US DOLLAR IRAN","USD / IRT","TOMAN"]
+};
+
+function getItem(id){
+return latestItems.find(item=>item.id===id);
+}
+
+function fmt(value){
+if(!Number.isFinite(Number(value)))return "--";
+return new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(Number(value));
+}
+
+function showMarketCard(id,price,unit,item,extra=""){
+const card=document.querySelector('[data-market="'+id+'"]');
+if(!card)return;
+
+card.querySelector(".market-price").textContent=fmt(price);
+card.querySelector(".market-unit").textContent=unit;
+
+const change=card.querySelector(".market-change");
+
+if(!Number.isFinite(Number(price))){
+change.textContent="DATA UNAVAILABLE";
+}else if(item?.stale){
+change.textContent="STALE DATA";
+change.style.color="#ffb52e";
+}else if(item?.change_pct!==null&&item?.change_pct!==undefined){
+const n=Number(item.change_pct);
+change.textContent=(n>0?"+":"")+n.toFixed(2)+"% / 24H"+(extra?" · "+extra:"");
+change.style.color=n>=0?"#00ff88":"#ff5263";
+}else{
+change.textContent="CHANGE UNAVAILABLE";
+}
+
+card.querySelector(".market-time").textContent=
+"UPDATED: "+(item?.updated_utc||"--");
+}
+
+async function loadMarketData(){
+
+if(marketLoading)return;
+marketLoading=true;
+
+const status=document.getElementById("connectionStatus");
+const warning=document.getElementById("marketWarning");
+
+status.innerHTML='<span class="status-dot"></span> CONNECTING...';
+
+try{
+
+const response=await fetch(API+"latest.json?time="+Date.now(),{cache:"no-store"});
+if(!response.ok)throw Error("HTTP "+response.status);
+
+const data=await response.json();
+
+if(!Array.isArray(data.items))throw Error("Unexpected API format");
+
+latestItems=data.items;
+
+const usd=getItem("usd");
+const usdt=getItem("usdt");
+const btc=getItem("btc");
+const eth=getItem("eth");
+
+if(!usd||!usdt)throw Error("Currency data missing");
+
+const usdPrice=Number(usd.price);
+const usdtPrice=Number(usdt.price);
+
+if(!Number.isFinite(usdPrice)||usdPrice<=0)throw Error("Invalid dollar price");
+
+const derivedUSDTUSD=usdtPrice/usdPrice;
+
+showMarketCard("btc",btc?Number(btc.price):NaN,"USDT",btc);
+showMarketCard("eth",eth?Number(eth.price):NaN,"USDT",eth);
+showMarketCard("usdt-usd",derivedUSDTUSD,"USD (DERIVED)",usdt,"DERIVED");
+showMarketCard("usdt",usdtPrice,"TOMAN",usdt);
+showMarketCard("usd",usdPrice,"TOMAN",usd);
+showMarketCard("brent",Number(getItem("brent")?.price),"USD / BARREL",getItem("brent"));
+showMarketCard("xau",Number(getItem("xau")?.price),"USD / OUNCE",getItem("xau"));
+showMarketCard("gold-18k",Number(getItem("gold-18k")?.price),"TOMAN / GRAM",getItem("gold-18k"));
+
+marketLoaded=true;
+
+status.innerHTML='<span class="status-dot" style="background:#00ff88"></span> DATA SERVER CONNECTED';
+
+document.getElementById("lastGenerated").textContent=
+"API BUILD TIME: "+(data.generated_utc||"Unknown");
+
+const stale=latestItems.some(x=>
+["usd","usdt","btc","eth","brent","xau","gold-18k"].includes(x.id)&&x.stale
+);
+
+warning.textContent=stale?
+"WARNING: SOME DATA IS STALE. CHECK EACH CARD'S UPDATE TIME.":
+"DATA RECEIVED. Tap any card to inspect its historical chart.";
+
+}catch(error){
+status.innerHTML='<span class="status-dot"></span> CONNECTION FAILED';
+warning.textContent="Could not load market data: "+error.message;
+console.error(error);
+}finally{
+marketLoading=false;
+}
+}
+
+setInterval(loadMarketData,120000);
+
+// ========================
+// DETAIL SCREEN + HISTORY
+// ========================
+
+const historyIds={
+btc:"btc",
+eth:"eth",
+usdt:"usdt",
+usd:"usd",
+brent:"brent",
+xau:"xau",
+"gold-18k":"gold-18k",
+"usdt-usd":null
+};
+
+let selectedMarket=null;
+let selectedDays=30;
+let chartPoints=[];
+let historyRequestId=0;
+
+function openMarket(){
+document.body.classList.remove("detail-mode");
+document.body.classList.add("market-mode");
+if(!marketLoaded)loadMarketData();
+}
+
+function backToCalculator(){
+document.body.classList.remove("market-mode","detail-mode");
+playSound();
+}
+
+function backToMarket(){
+document.body.classList.remove("detail-mode");
+document.body.classList.add("market-mode");
+playSound();
+}
+
+async function openDetail(id){
+
+playSound();
+selectedMarket=id;
+selectedDays=30;
+
+document.body.classList.remove("market-mode");
+document.body.classList.add("detail-mode");
+
+document.querySelectorAll(".range-btn").forEach(b=>{
+b.classList.toggle("active",Number(b.dataset.days)===30);
+});
+
+const info=marketNames[id];
+
+document.getElementById("detailName").textContent=info[0];
+document.getElementById("detailSymbol").textContent=info[1];
+document.getElementById("detailPrice").textContent="--";
+document.getElementById("detailChange").textContent="Loading current data...";
+document.getElementById("chartMessage").textContent="Loading historical data...";
+document.getElementById("statHigh").textContent="--";
+document.getElementById("statLow").textContent="--";
+document.getElementById("detailUpdated").textContent="SOURCE TIME: --";
+
+const item=id==="usdt-usd"?getItem("usdt"):getItem(id);
+
+if(id==="usdt-usd"){
+const u=getItem("usdt");
+const d=getItem("usd");
+const val=u&&d?Number(u.price)/Number(d.price):NaN;
+document.getElementById("detailPrice").textContent=fmt(val)+" USD";
+document.getElementById("detailChange").textContent="Indicative derived rate";
+}else if(item){
+document.getElementById("detailPrice").textContent=
+fmt(item.price)+" "+info[2];
+document.getElementById("detailChange").textContent=
+item.change_pct==null?"24H CHANGE UNAVAILABLE":
+Number(item.change_pct).toFixed(2)+"% / 24H";
+}else{
+document.getElementById("detailPrice").textContent="--";
+}
+
+document.getElementById("detailUpdated").textContent=
+"LAST READING: "+(item?.updated_utc||"--");
+
+await loadHistory();
+}
+
+function changeRange(days){
+selectedDays=days;
+
+document.querySelectorAll(".range-btn").forEach(b=>{
+b.classList.toggle("active",Number(b.dataset.days)===days);
+});
+
+loadHistory();
+}
+
+// Correct API format:
+// { points: [["YYYY-MM-DD", price], ...] }
+
+function parseHistoryRows(data){
+
+if(!data || !Array.isArray(data.points)){
+return [];
+}
+
+return data.points
+.map(point=>({
+date:point[0],
+price:Number(point[1])
+}))
+.filter(point=>
+typeof point.date==="string" &&
+Number.isFinite(point.price) &&
+point.price>0
+)
+.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+async function loadHistory(){
+
+const requestId=++historyRequestId;
+const marketAtRequest=selectedMarket;
+const daysAtRequest=selectedDays;
+
+const message=document.getElementById("chartMessage");
+
+message.textContent="FETCHING HISTORICAL DATA...";
+
+try{
+
+if(marketAtRequest==="usdt-usd"){
+throw Error("Derived rate has no independent history.");
+}
+
+const item=getItem(marketAtRequest);
+
+if(!item || !item.history || !item.history.json){
+throw Error("History URL is not available for this market.");
+}
+
+const historyUrl=item.history.json+
+(item.history.json.includes("?")?"&":"?")+
+"t="+Date.now();
+
+const response=await fetch(historyUrl,{
+cache:"no-store"
+});
+
+if(!response.ok){
+throw Error("HTTP "+response.status);
+}
+
+const data=await response.json();
+
+if(requestId!==historyRequestId)return;
+
+const rows=parseHistoryRows(data);
+
+if(!rows.length){
+throw Error("No valid historical points found.");
+}
+
+const cutoff=new Date();
+cutoff.setUTCDate(cutoff.getUTCDate()-daysAtRequest);
+
+const cutoffDate=cutoff.toISOString().slice(0,10);
+
+const filtered=rows.filter(point=>
+point.date>=cutoffDate
+);
+
+if(!filtered.length){
+throw Error("No points available for this date range.");
+}
+
+if(requestId!==historyRequestId)return;
+
+chartPoints=filtered;
+
+drawChart(chartPoints);
+
+const prices=chartPoints.map(point=>point.price);
+
+document.getElementById("statHigh").textContent=
+fmt(Math.max(...prices));
+
+document.getElementById("statLow").textContent=
+fmt(Math.min(...prices));
+
+message.textContent=
+chartPoints.length+
+" DAILY POINTS LOADED · "+
+daysAtRequest+
+" DAYS";
+
+document.getElementById("detailUpdated").textContent=
+"HISTORY LAST DATE: "+(data.last||"--")+
+" · UNIT: "+(data.unit||"--");
+
+}catch(error){
+
+if(requestId!==historyRequestId)return;
+
+chartPoints=[];
+clearChart();
+
+message.textContent=
+"HISTORY UNAVAILABLE: "+error.message;
+
+document.getElementById("statHigh").textContent="--";
+document.getElementById("statLow").textContent="--";
+
+console.error("History API:",error);
+
+}
+}
+
+// ========================
+// DRAW CHART
+// ========================
+
+function clearChart(){
+const canvas=document.getElementById("priceChart");
+const ctx=canvas.getContext("2d");
+ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function drawChart(points){
+
+const canvas=document.getElementById("priceChart");
+const ctx=canvas.getContext("2d");
+
+const width=canvas.clientWidth||320;
+const height=230;
+const ratio=window.devicePixelRatio||1;
+
+canvas.width=width*ratio;
+canvas.height=height*ratio;
+
+ctx.setTransform(ratio,0,0,ratio,0,0);
+ctx.clearRect(0,0,width,height);
+
+if(!points.length)return;
+
+const values=points.map(p=>p.price);
+const min=Math.min(...values);
+const max=Math.max(...values);
+const spread=max-min||Math.abs(max)*.02||1;
+
+const left=12;
+const right=width-12;
+const top=18;
+const bottom=height-25;
+
+function y(value){
+return bottom-((value-min)/spread)*(bottom-top);
+}
+
+ctx.strokeStyle="#173a2a";
+ctx.lineWidth=1;
+
+for(let i=0;i<4;i++){
+const gy=top+(bottom-top)*i/3;
+ctx.beginPath();
+ctx.moveTo(left,gy);
+ctx.lineTo(right,gy);
+ctx.stroke();
+}
+
+const coords=points.map((p,i)=>({
+x:left+(right-left)*(points.length===1?0:i/(points.length-1)),
+y:y(p.price)
+}));
+
+ctx.beginPath();
+coords.forEach((p,i)=>{
+if(i===0)ctx.moveTo(p.x,p.y);
+else ctx.lineTo(p.x,p.y);
+});
+
+ctx.lineTo(right,bottom);
+ctx.lineTo(left,bottom);
+ctx.closePath();
+
+const gradient=ctx.createLinearGradient(0,top,0,bottom);
+gradient.addColorStop(0,"rgba(0,255,136,.25)");
+gradient.addColorStop(1,"rgba(0,255,136,0)");
+ctx.fillStyle=gradient;
+ctx.fill();
+
+ctx.beginPath();
+coords.forEach((p,i)=>{
+if(i===0)ctx.moveTo(p.x,p.y);
+else ctx.lineTo(p.x,p.y);
+});
+
+ctx.strokeStyle="#00ff88";
+ctx.lineWidth=2.3;
+ctx.shadowColor="#00ff88";
+ctx.shadowBlur=7;
+ctx.stroke();
+ctx.shadowBlur=0;
+
+const last=coords[coords.length-1];
+
+ctx.beginPath();
+ctx.arc(last.x,last.y,4,0,Math.PI*2);
+ctx.fillStyle="#00ff88";
+ctx.fill();
+
+ctx.fillStyle="#71927d";
+ctx.font="10px Arial";
+ctx.fillText(fmt(max),left,12);
+ctx.fillText(fmt(min),left,height-5);
+
+const firstDate=points[0].date;
+const lastDate=points[points.length-1].date;
+
+ctx.fillText(String(firstDate).slice(0,10),left,bottom+17);
+
+const lastLabel=String(lastDate).slice(0,10);
+const labelWidth=ctx.measureText(lastLabel).width;
+ctx.fillText(lastLabel,right-labelWidth,bottom+17);
+}
+
+window.addEventListener("resize",()=>{
+if(document.body.classList.contains("detail-mode")&&chartPoints.length){
+drawChart(chartPoints);
+}
+});
+
+// ========================
+// CLOCK
+// ========================
+
+function updateClock(){
+document.getElementById("clock").textContent=
+new Intl.DateTimeFormat("en-GB",{
+dateStyle:"short",
+timeStyle:"medium",
+numberingSystem:"latn"
+}).format(new Date());
+}
+
+function updateMarketClock(){
+document.getElementById("marketClock").textContent=
+"LOCAL TIME: "+new Intl.DateTimeFormat("en-GB",{
+timeStyle:"medium",
+numberingSystem:"latn"
+}).format(new Date());
+}
+
+updateClock();
+updateMarketClock();
+
+setInterval(updateClock,1000);
+setInterval(updateMarketClock,1000);
+
+showHistory();
+updateDisplay();
+loadMarketData();
+
+</script>
+</body>
+</html>
